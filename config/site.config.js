@@ -1,7 +1,10 @@
 // Única fonte dos dados comerciais do site. Edite aqui e rode `npm run build`.
 export default {
   // Número oficial com DDI e DDD, só dígitos. Exemplo de formato: 55 + DDD + número.
-  whatsapp: '',
+  whatsapp: '5581999329221',
+  // Canais em branco até haver autorização explícita de divulgação.
+  whatsappAlternativo: '5581992988829',
+  emailInstitucional: 'useautomax25@gmail.com',
 
   // Endereço final do site, sem barra no fim (ex.: https://seudominio.com.br).
   // Ativa URL canônica, sitemap e imagem de compartilhamento.
@@ -49,6 +52,6 @@ export default {
     business: 'Olá, AUTOMAX! Vim pelo site e quero conversar sobre o plano Business.',
     pro: 'Olá, AUTOMAX! Vim pelo site e quero conversar sobre o plano Pro.',
     medida: 'Olá, AUTOMAX! Vim pelo site e preciso de um projeto sob medida.',
-    contato: 'Olá, AUTOMAX! Vim pelo site. Aqui, o cliente espera mais por uma primeira resposta. Podem analisar meu caso?',
+    contato: 'Olá, AUTOMAX! Vim pelo site e quero solicitar um diagnóstico.',
   },
 };

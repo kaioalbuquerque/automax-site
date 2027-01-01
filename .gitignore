@@ -46,6 +46,9 @@ dumps/
 node_modules/
 dist/
 coverage/
+.playwright-cli/
+playwright-report/
+test-results/
 .nyc_output/
 .vite/
 .cache/

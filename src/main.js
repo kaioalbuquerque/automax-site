@@ -85,18 +85,67 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener('pointerdown', (e) => { if (topo && !topo.contains(e.target)) fecharTudo(); });
 topo?.addEventListener('focusout', (e) => { if (e.relatedTarget && !topo.contains(e.relatedTarget)) fecharTudo(); });
 
-// Contato: a escolha do visitante vira a mensagem do WhatsApp
+// Diagnóstico estático: a seleção fica apenas na memória desta página.
 const previa = $('#previa');
 const enviar = $('#enviar');
-function atualizarMensagem() {
-  if (!previa || !enviar) return;
-  const texto = `Olá, AUTOMAX! Vim pelo site. Aqui, o cliente espera mais ${$('input[name=espera]:checked').value}. Podem analisar meu caso?`;
-  previa.textContent = texto;
-  if (enviar.hostname === 'wa.me') enviar.href = `${enviar.origin}${enviar.pathname}?text=${encodeURIComponent(texto)}`;
+function atualizarDiagnostico() {
+  if (!previa) return;
+  const demanda = $('input[name=demanda]:checked');
+  if (!demanda) return;
+  previa.textContent = `Triagem local: ${demanda.value}. Nenhuma informação é enviada ou armazenada.`;
+  if (!enviar?.matches('[data-whatsapp-action]')) return;
+  const mensagem = `Olá, AUTOMAX! Vim pelo site e quero avaliar: ${demanda.value}.`;
+  $$('a[data-whatsapp-action]').forEach((canal) => {
+    const destino = new URL(canal.href);
+    if (destino.protocol === 'https:' && destino.hostname === 'wa.me') {
+      destino.search = `?text=${encodeURIComponent(mensagem)}`; // espaço como %20, igual aos links da build
+      canal.href = destino.toString();
+      previa.textContent = `Prévia, ainda não enviada: “${mensagem}” O texto só vai para o WhatsApp se você clicar em um dos links.`;
+    }
+  });
 }
-$$('input[name=espera]').forEach((r) => r.addEventListener('change', atualizarMensagem));
-const marcada = $('input[name=espera]:checked');
-if (marcada && marcada.value !== 'por uma primeira resposta') atualizarMensagem(); // formulário restaurado pelo navegador
+$$('input[name=demanda]').forEach((r) => r.addEventListener('change', atualizarDiagnostico));
+atualizarDiagnostico();
+
+// Busca apenas em serviços consultivos renderizados. O texto permanece no DOM local.
+const buscaServicos = $('#filtro-servicos');
+const limparBusca = $('#limpar-filtro');
+const listaServicos = $('.catalogo-lista');
+const vazioServicos = $('#catalogo-vazio');
+function filtrarServicos() {
+  if (!buscaServicos || !listaServicos) return;
+  const normalizar = (texto) => texto.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/\p{Diacritic}/gu, '');
+  const consulta = normalizar(buscaServicos.value.trim());
+  let encontrados = 0;
+  $$('.catalogo-grupo', listaServicos).forEach((grupo) => {
+    const itens = $$('[data-servico]', grupo);
+    let grupoEncontrado = 0;
+    itens.forEach((item) => {
+      const corresponde = !consulta || normalizar(item.textContent).includes(consulta);
+      item.hidden = !corresponde;
+      if (corresponde) grupoEncontrado += 1;
+    });
+    grupo.hidden = grupoEncontrado === 0;
+    if (consulta && grupoEncontrado) grupo.open = true;
+    encontrados += grupoEncontrado;
+  });
+  if (vazioServicos) vazioServicos.hidden = encontrados > 0;
+}
+buscaServicos?.addEventListener('input', filtrarServicos);
+limparBusca?.addEventListener('click', () => {
+  if (!buscaServicos) return;
+  buscaServicos.value = '';
+  filtrarServicos();
+  buscaServicos.focus();
+});
+enviar?.addEventListener('click', (event) => {
+  if (!enviar.matches('[data-whatsapp-action]') || enviar.protocol !== 'https:' || enviar.hostname !== 'wa.me') {
+    event.preventDefault();
+    return;
+  }
+  const nota = $('.contato-nota');
+  if (nota) nota.textContent = 'Este site não envia a mensagem nem sabe se ela foi enviada. Revise a mensagem e confirme o envio no WhatsApp.';
+});
 
 // Soluções: a camada acompanha o texto em leitura (também sem movimento)
 const camadas = $$('.camada');

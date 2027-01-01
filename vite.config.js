@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
+import { readFileSync } from 'node:fs';
 import config from './config/site.config.js';
-import { renderizar, validar } from './scripts/build/template.mjs';
+import { gerarRobots, gerarSitemap, renderizar, renderizar404, validar } from './scripts/build/template.mjs';
 
 export default defineConfig(({ mode, command }) => ({
   base: './',
@@ -9,16 +10,17 @@ export default defineConfig(({ mode, command }) => ({
     name: 'automax-config',
     configResolved() {
       const erros = validar(config);
-      // Publicar sem WhatsApp deixaria todos os botões sem destino: a build oficial para aqui.
+      // Publicar sem os dois WhatsApps e o e-mail deixaria o contato sem destino: a build oficial para aqui.
       if (command === 'build' && mode === 'production' && erros.length) {
         throw new Error(`\n\nconfig/site.config.js incompleto:\n- ${erros.join('\n- ')}\n\nPara gerar só uma prévia: npm run build:preview\n`);
       }
     },
-    transformIndexHtml: { order: 'pre', handler: (html) => renderizar(html, config) },
+    transformIndexHtml: { order: 'pre', handler: (html) => renderizar(html, config, { previa: mode !== 'production' }) },
     generateBundle() {
-      const url = config.siteUrl;
-      this.emitFile({ type: 'asset', fileName: 'robots.txt', source: `User-agent: *\nAllow: /\n${url ? `Sitemap: ${url}/sitemap.xml\n` : ''}` });
-      if (url) this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${url}/</loc></url></urlset>\n` });
+      this.emitFile({ type: 'asset', fileName: '404.html', source: renderizar404(readFileSync(new URL('./404.html', import.meta.url), 'utf8'), config) });
+      this.emitFile({ type: 'asset', fileName: 'robots.txt', source: gerarRobots(config) });
+      const sitemap = gerarSitemap(config);
+      if (sitemap) this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap });
     },
   }],
 }));
